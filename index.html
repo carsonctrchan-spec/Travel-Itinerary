@@ -777,10 +777,11 @@
 
         <div id="packing" class="content packing-list">
             <h2>裝備清單</h2>
-            <div class="btn-group">
+            <div class="btn-group" id="packingButtons">
                 <button class="save-btn" onclick="savePacking()">儲存勾選狀態</button>
                 <button class="load-btn" onclick="loadPacking()">載入上次儲存</button>
                 <button class="clear-btn" onclick="clearPacking()">取消全部勾選</button>
+                <button class="save-btn" id="btnAddPackItem" style="display:none;background:#9b59b6;" onclick="addPackingItem()">＋ 新增裝備</button>
             </div>
             <div id="packingContent"></div>
             <button class="back-btn" onclick="openTab('overview')">返回總覽</button>
@@ -1247,12 +1248,38 @@ function renderPacking() {
     for (const [cat, items] of Object.entries(packing)) {
         html += `<div class="packing-category"><h3>${escapeHtml(cat)}</h3><ul>`;
         items.forEach((item, idx) => {
-            html += `<li><input type="checkbox" class="pack-item" data-cat="${escapeHtml(cat)}" data-idx="${idx}"> ${escapeHtml(item)}</li>`;
+            html += `<li>
+                <input type="checkbox" class="pack-item" data-cat="${escapeHtml(cat)}" data-idx="${idx}">
+                <span ${isEditing ? 'contenteditable="true" data-field="pack-item" data-cat="${escapeHtml(cat)}" data-idx="${idx}"' : ''}>${escapeHtml(item)}</span>
+                ${isEditing ? `<button onclick="deletePackingItem('${escapeHtml(cat)}', ${idx})" style="margin-left:0.5rem;background:#e74c3c;color:white;border:none;border-radius:4px;padding:0.1rem 0.4rem;cursor:pointer;font-size:0.8rem;">✕</button>` : ''}
+            </li>`;
         });
         html += '</ul></div>';
     }
     document.getElementById('packingContent').innerHTML = html;
     loadPacking();
+}
+
+function addPackingItem() {
+    if (!isEditing) return;
+    const cat = prompt('分類名稱（例如：衣服、藥品、必備）', '新分類');
+    if (!cat) return;
+    const item = prompt('裝備名稱', '新裝備');
+    if (!item) return;
+    if (!currentTrip.packing) currentTrip.packing = {};
+    if (!currentTrip.packing[cat]) currentTrip.packing[cat] = [];
+    currentTrip.packing[cat].push(item);
+    renderPacking();
+    showToast('已新增裝備', 'success');
+}
+
+function deletePackingItem(cat, idx) {
+    if (!isEditing) return;
+    if (!currentTrip.packing[cat]) return;
+    currentTrip.packing[cat].splice(idx, 1);
+    if (currentTrip.packing[cat].length === 0) delete currentTrip.packing[cat];
+    renderPacking();
+    showToast('已刪除', 'success');
 }
 
 function showDetail(dayId) {
@@ -1305,6 +1332,7 @@ function updateEditBar() {
     const btnCancel = document.getElementById('btnCancel');
     const btnAddDay = document.getElementById('btnAddDay');
     const btnTheme = document.getElementById('btnTheme');
+    const btnAddPackItem = document.getElementById('btnAddPackItem');
     const titleEl = document.getElementById('tripTitle');
     const subtitleEl = document.getElementById('tripSubtitle');
 
@@ -1317,6 +1345,7 @@ function updateEditBar() {
         btnCancel.style.display = 'inline-block';
         btnAddDay.style.display = 'inline-block';
         btnTheme.style.display = 'inline-block';
+        if (btnAddPackItem) btnAddPackItem.style.display = 'inline-block';
         document.body.classList.add('editing');
         titleEl.contentEditable = 'true';
         subtitleEl.contentEditable = 'true';
@@ -1331,6 +1360,7 @@ function updateEditBar() {
         btnCancel.style.display = 'none';
         btnAddDay.style.display = 'none';
         btnTheme.style.display = 'none';
+        if (btnAddPackItem) btnAddPackItem.style.display = 'none';
         document.body.classList.remove('editing');
         titleEl.contentEditable = 'false';
         subtitleEl.contentEditable = 'false';
@@ -1376,6 +1406,15 @@ function collectEditsFromDOM() {
             obj = obj[path[i]];
         }
         obj[path[path.length - 1]] = el.innerText.trim();
+    });
+
+    // Collect packing item name edits
+    document.querySelectorAll('[data-field="pack-item"]').forEach(el => {
+        const cat = el.dataset.cat;
+        const idx = parseInt(el.dataset.idx);
+        if (currentTrip.packing && currentTrip.packing[cat] && currentTrip.packing[cat][idx] !== undefined) {
+            currentTrip.packing[cat][idx] = el.innerText.trim();
+        }
     });
 
     const newName = document.getElementById('tripTitle').innerText.trim();
@@ -1788,17 +1827,28 @@ function applyHeaderTheme() {
     const useGrad = t.useGradient !== false;
     const img = t.headerImage;
 
+    // Reset styles first
+    header.style.background = '';
+    header.style.backgroundImage = '';
+    header.style.backgroundColor = '';
+    header.style.backgroundSize = '';
+    header.style.backgroundPosition = '';
+
     if (img) {
-        header.style.backgroundImage = useGrad
-            ? `linear-gradient(135deg, ${color}aa, ${color}66), url(${img})`
-            : `url(${img})`;
+        if (useGrad) {
+            header.style.backgroundImage = `linear-gradient(135deg, ${color}cc, ${color}88), url("${img}")`;
+        } else {
+            header.style.backgroundImage = `url("${img}")`;
+        }
         header.style.backgroundSize = 'cover';
-        header.style.backgroundPosition = 'center';
+        header.style.backgroundPosition = 'center center';
+        header.style.backgroundRepeat = 'no-repeat';
     } else {
-        header.style.backgroundImage = useGrad
-            ? `linear-gradient(135deg, ${color}, ${adjustColor(color, 30)})`
-            : 'none';
-        header.style.backgroundColor = color;
+        if (useGrad) {
+            header.style.background = `linear-gradient(135deg, ${color}, ${adjustColor(color, 25)})`;
+        } else {
+            header.style.backgroundColor = color;
+        }
     }
 }
 
