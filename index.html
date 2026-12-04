@@ -168,11 +168,31 @@
     .header h1 {
         font-size: 1.8rem;
         margin: 0 0 0.3rem;
+        color: white;
+        min-height: 1.4em;
     }
     .header p {
         font-size: 1.1rem;
         margin: 0;
         opacity: 0.95;
+        color: white;
+        min-height: 1.2em;
+    }
+    /* Keep header text visible while editing */
+    .header h1.header-editing,
+    .header p.header-editing {
+        outline: 2px dashed rgba(255,255,255,0.8);
+        outline-offset: 4px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 8px;
+        padding: 0.2rem 0.5rem;
+        color: white !important;
+        opacity: 1;
+    }
+    .header h1.header-editing:focus,
+    .header p.header-editing:focus {
+        outline: 2px solid white;
+        background: rgba(255,255,255,0.25);
     }
     .toggle-sidebar {
         position: absolute;
@@ -1161,6 +1181,8 @@ function updateEditBar() {
     const btnSaveAs = document.getElementById('btnSaveAs');
     const btnCancel = document.getElementById('btnCancel');
     const btnAddDay = document.getElementById('btnAddDay');
+    const titleEl = document.getElementById('tripTitle');
+    const subtitleEl = document.getElementById('tripSubtitle');
 
     if (isEditing) {
         status.textContent = '✏️ 編輯模式中';
@@ -1171,6 +1193,11 @@ function updateEditBar() {
         btnCancel.style.display = 'inline-block';
         btnAddDay.style.display = 'inline-block';
         document.body.classList.add('editing');
+        // Make header title/subtitle editable with visible styling
+        titleEl.contentEditable = 'true';
+        subtitleEl.contentEditable = 'true';
+        titleEl.classList.add('header-editing');
+        subtitleEl.classList.add('header-editing');
     } else {
         status.textContent = '檢視模式';
         status.classList.remove('editing');
@@ -1180,6 +1207,14 @@ function updateEditBar() {
         btnCancel.style.display = 'none';
         btnAddDay.style.display = 'none';
         document.body.classList.remove('editing');
+        // Turn off contenteditable and restore normal look
+        titleEl.contentEditable = 'false';
+        subtitleEl.contentEditable = 'false';
+        titleEl.classList.remove('header-editing');
+        subtitleEl.classList.remove('header-editing');
+        // Force restore text from data (prevents empty/white state)
+        titleEl.textContent = currentTrip.name || '未命名行程';
+        subtitleEl.textContent = currentTrip.subtitle || '';
     }
 }
 
@@ -1224,9 +1259,11 @@ function collectEditsFromDOM() {
         obj[path[path.length - 1]] = el.innerText.trim();
     });
 
-    // Title & subtitle
-    currentTrip.name = document.getElementById('tripTitle').innerText.trim();
-    currentTrip.subtitle = document.getElementById('tripSubtitle').innerText.trim();
+    // Title & subtitle (don't wipe if empty)
+    const newName = document.getElementById('tripTitle').innerText.trim();
+    const newSubtitle = document.getElementById('tripSubtitle').innerText.trim();
+    if (newName) currentTrip.name = newName;
+    if (newSubtitle) currentTrip.subtitle = newSubtitle;
 }
 
 function saveCurrentTrip() {
@@ -1566,20 +1603,6 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
-
-// Make title/subtitle editable in edit mode
-document.getElementById('tripTitle').addEventListener('click', function() {
-    if (isEditing && this.contentEditable !== 'true') {
-        this.contentEditable = 'true';
-        this.focus();
-    }
-});
-document.getElementById('tripSubtitle').addEventListener('click', function() {
-    if (isEditing && this.contentEditable !== 'true') {
-        this.contentEditable = 'true';
-        this.focus();
-    }
-});
 
 // Init
 init();
