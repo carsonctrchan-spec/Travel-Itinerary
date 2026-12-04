@@ -394,6 +394,31 @@
         color: #666;
         margin-bottom: 0.8rem;
     }
+    .day-edit-controls {
+        display: none;
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+        flex-wrap: wrap;
+    }
+    body.editing .day-edit-controls {
+        display: flex;
+    }
+    .day-edit-controls button {
+        padding: 0.4rem 0.7rem;
+        font-size: 0.85rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        background: white;
+        cursor: pointer;
+    }
+    .day-edit-controls button:hover {
+        background: #f5f5f5;
+    }
+    .day-edit-controls .danger {
+        color: var(--red);
+        border-color: #fcc;
+    }
+
     .big-btn {
         background: var(--pink);
         color: #333;
@@ -1827,12 +1852,13 @@ function applyHeaderTheme() {
     const useGrad = t.useGradient !== false;
     const img = t.headerImage;
 
-    // Reset styles first
+    // Reset header styles
     header.style.background = '';
     header.style.backgroundImage = '';
     header.style.backgroundColor = '';
     header.style.backgroundSize = '';
     header.style.backgroundPosition = '';
+    header.style.backgroundRepeat = '';
 
     if (img) {
         if (useGrad) {
@@ -1850,6 +1876,31 @@ function applyHeaderTheme() {
             header.style.backgroundColor = color;
         }
     }
+
+    // Apply theme color across the whole page
+    document.documentElement.style.setProperty('--theme-color', color);
+    document.documentElement.style.setProperty('--theme-color-light', adjustColor(color, 40));
+    document.documentElement.style.setProperty('--theme-color-dark', adjustColor(color, -20));
+
+    // Update page background
+    document.body.style.background = `linear-gradient(180deg, ${adjustColor(color, 50)}22, #FFFFF0 40%)`;
+
+    // Update accent elements dynamically
+    const style = document.getElementById('dynamic-theme-style') || document.createElement('style');
+    style.id = 'dynamic-theme-style';
+    style.textContent = `
+        .day { border-left-color: ${color} !important; }
+        .big-btn { background: ${color} !important; }
+        .big-btn:hover { background: ${adjustColor(color, -15)} !important; color: white !important; }
+        .tab-btn.active { background: ${color} !important; }
+        .tabs { border-bottom-color: ${color} !important; }
+        .step { border-left-color: ${color} !important; background: ${color}15 !important; }
+        .info-label { color: ${color} !important; }
+        .day h2, .detail-day h2, .info-card h2, .packing-category h3 { color: ${adjustColor(color, -30)} !important; }
+        .btn-edit { background: ${color} !important; }
+        .sidebar-header { background: linear-gradient(135deg, ${color}, ${adjustColor(color, -20)}) !important; }
+    `;
+    document.head.appendChild(style);
 }
 
 function adjustColor(hex, amount) {
