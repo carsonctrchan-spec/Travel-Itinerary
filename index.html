@@ -52,15 +52,58 @@
         position: sticky;
         top: 0;
         z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
     }
     .sidebar-header h2 {
         margin: 0;
         font-size: 1.15rem;
+        padding-right: 2rem; /* room for close btn */
     }
     .sidebar-header p {
         margin: 0.3rem 0 0;
         font-size: 0.85rem;
         opacity: 0.9;
+    }
+    .sidebar-close {
+        display: none;
+        position: absolute;
+        right: 0.7rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(255,255,255,0.25);
+        border: none;
+        color: white;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        cursor: pointer;
+        line-height: 1;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .sidebar-close:hover, .sidebar-close:active {
+        background: rgba(255,255,255,0.45);
+    }
+    /* Backdrop for mobile sidebar */
+    .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.4);
+        z-index: 99;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .sidebar-backdrop.show {
+        display: block;
+        opacity: 1;
     }
     .trip-list {
         padding: 0.8rem;
@@ -704,15 +747,60 @@
     @media (max-width: 900px) {
         .sidebar {
             transform: translateX(calc(-1 * var(--sidebar-width)));
+            z-index: 110;
+            box-shadow: 8px 0 30px rgba(0,0,0,0.18);
         }
         .sidebar.open {
             transform: translateX(0);
         }
+        .sidebar-close {
+            display: flex;
+        }
         .main {
             margin-left: 0;
         }
-        .header h1 { font-size: 1.4rem; }
-        .tab-btn { font-size: 0.95rem; padding: 0.65rem 0.8rem; }
+        .header h1 { font-size: 1.35rem; padding: 0 2.5rem; }
+        .header p { font-size: 0.95rem; padding: 0 1rem; }
+        .tab-btn { font-size: 0.9rem; padding: 0.6rem 0.7rem; flex: 1 1 100px; }
+        .edit-bar {
+            padding: 0.6rem 0.8rem;
+            gap: 0.4rem;
+        }
+        .edit-btn {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+        }
+        .day {
+            padding: 1.1rem 1.2rem;
+        }
+        .day h2 { font-size: 1.2rem; }
+        .content {
+            padding: 0 0.9rem;
+        }
+        .sidebar-actions {
+            padding: 0.7rem;
+        }
+        .sidebar-btn {
+            padding: 0.85rem;
+            font-size: 0.95rem;
+        }
+        /* Prevent body scroll when sidebar open */
+        body.sidebar-open {
+            overflow: hidden;
+            touch-action: none;
+        }
+        body.sidebar-open .main {
+            pointer-events: none;
+        }
+        body.sidebar-open .sidebar {
+            pointer-events: auto;
+        }
+    }
+    /* Extra small phones */
+    @media (max-width: 400px) {
+        :root { --sidebar-width: 280px; }
+        .header h1 { font-size: 1.2rem; }
+        .tab-btn { font-size: 0.85rem; padding: 0.55rem 0.5rem; }
     }
 </style>
 </head>
@@ -723,6 +811,7 @@
         <div class="sidebar-header">
             <h2>我的行程</h2>
             <p>已儲存的過去行程</p>
+            <button class="sidebar-close" onclick="closeSidebar()" title="關閉側邊欄" aria-label="關閉">×</button>
         </div>
         <div class="trip-list" id="tripList">
             <!-- trips rendered here -->
@@ -732,8 +821,11 @@
             <button class="sidebar-btn btn-export" onclick="exportCurrentTrip()">匯出目前行程 (JSON)</button>
             <button class="sidebar-btn btn-import" onclick="document.getElementById('importFile').click()">匯入行程</button>
             <input type="file" id="importFile" accept=".json" style="display:none" onchange="importTrip(event)">
+            <p style="font-size:0.75rem;color:#888;margin:0.6rem 0 0;line-height:1.4;text-align:center;">資料儲存在本機瀏覽器<br>換裝置請用匯出／匯入同步</p>
         </div>
     </aside>
+    <!-- Mobile sidebar backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
     <!-- Main -->
     <div class="main" id="main">
@@ -1555,16 +1647,62 @@ function openTab(tab) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function isMobileView() {
+    return window.innerWidth <= 900;
+}
+
+function openSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!isMobileView()) return;
+    sidebar.classList.add('open');
+    if (backdrop) backdrop.classList.add('show');
+    document.body.classList.add('sidebar-open');
+}
+
+function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('show');
+    document.body.classList.remove('sidebar-open');
+}
+
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
     const main = document.getElementById('main');
-    if (window.innerWidth <= 900) {
-        sidebar.classList.toggle('open');
+    if (isMobileView()) {
+        if (sidebar.classList.contains('open')) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
     } else {
         sidebar.classList.toggle('collapsed');
         main.classList.toggle('full');
     }
 }
+
+// Close sidebar when selecting a trip on mobile
+const originalLoadTrip = loadTrip;
+loadTrip = function(id) {
+    originalLoadTrip(id);
+    if (isMobileView()) closeSidebar();
+};
+
+// Handle resize: clean up mobile state when switching to desktop
+window.addEventListener('resize', () => {
+    if (!isMobileView()) {
+        closeSidebar();
+    }
+});
+
+// Escape key closes sidebar on mobile
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isMobileView()) {
+        closeSidebar();
+    }
+});
 
 function openModal(title, defaultName, defaultDesc, onConfirm) {
     document.getElementById('modalTitle').textContent = title;
