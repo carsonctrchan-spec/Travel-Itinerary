@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Travel-Itinerary</title>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <style>
     :root {
         --gold: #FFD700;
@@ -60,7 +63,7 @@
     .sidebar-header h2 {
         margin: 0;
         font-size: 1.15rem;
-        padding-right: 2rem; /* room for close btn */
+        padding-right: 2rem;
     }
     .sidebar-header p {
         margin: 0.3rem 0 0;
@@ -90,7 +93,6 @@
     .sidebar-close:hover, .sidebar-close:active {
         background: rgba(255,255,255,0.45);
     }
-    /* Backdrop for mobile sidebar */
     .sidebar-backdrop {
         display: none;
         position: fixed;
@@ -207,12 +209,21 @@
         padding: 1.8rem 1.5rem;
         text-align: center;
         position: relative;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
     }
     .header h1 {
         font-size: 1.8rem;
         margin: 0 0 0.3rem;
         color: white;
         min-height: 1.4em;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
     .header p {
         font-size: 1.1rem;
@@ -220,8 +231,8 @@
         opacity: 0.95;
         color: white;
         min-height: 1.2em;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.3);
     }
-    /* Keep header text visible while editing */
     .header h1.header-editing,
     .header p.header-editing {
         outline: 2px dashed rgba(255,255,255,0.8);
@@ -253,6 +264,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        z-index: 5;
     }
     .toggle-sidebar:hover {
         background: rgba(255,255,255,0.4);
@@ -313,6 +325,11 @@
         color: white;
     }
     .btn-add-day:hover { background: #8e44ad; }
+    .btn-theme {
+        background: #e67e22;
+        color: white;
+    }
+    .btn-theme:hover { background: #d35400; }
 
     .tabs {
         max-width: 100%;
@@ -489,24 +506,6 @@
         outline: 2px solid var(--romantic);
         background: #fff;
     }
-    .edit-title-input {
-        width: 100%;
-        font-size: 1.3rem;
-        font-weight: bold;
-        color: var(--romantic);
-        border: 2px solid var(--pink);
-        border-radius: 8px;
-        padding: 0.5rem 0.7rem;
-        margin-bottom: 0.8rem;
-    }
-    .edit-meta-input {
-        width: 100%;
-        font-size: 0.95rem;
-        border: 1px solid #ddd;
-        border-radius: 6px;
-        padding: 0.4rem 0.6rem;
-        margin-bottom: 0.6rem;
-    }
 
     /* Info cards */
     .info-card {
@@ -599,16 +598,18 @@
         background: white;
         border-radius: 16px;
         padding: 1.5rem;
-        max-width: 420px;
+        max-width: 480px;
         width: 100%;
         box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+        max-height: 90vh;
+        overflow-y: auto;
     }
     .modal h3 {
         margin: 0 0 1rem;
         color: var(--romantic);
         font-size: 1.25rem;
     }
-    .modal input, .modal textarea {
+    .modal input, .modal textarea, .modal select {
         width: 100%;
         padding: 0.7rem;
         border: 1px solid #ddd;
@@ -684,71 +685,17 @@
         background: var(--pink);
     }
 
-    .hero-img {
-        width: 100%;
-        max-height: 280px;
-        object-fit: cover;
-        border-radius: 14px;
-        margin: 0.8rem 0;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    .cloud-status {
+        font-size: 0.8rem;
+        color: #666;
+        margin-left: 0.5rem;
     }
-
-    .ticket-link {
-        display: block;
-        background: var(--romantic);
-        color: white;
-        padding: 0.8rem;
-        text-align: center;
-        border-radius: 10px;
-        font-weight: bold;
-        margin: 0.7rem 0;
-        text-decoration: none;
-    }
-    .ticket-link:hover {
-        background: #ff4da6;
-    }
-
-    .weather-box, .snow-box {
-        padding: 0.8rem 1rem;
-        border-radius: 8px;
-        margin: 0.8rem 0;
-        border-left: 4px solid var(--pink);
-        font-size: 0.9rem;
-    }
-    .weather-box { background: #ffebee; }
-    .snow-box { background: #fff0f8; border-left-color: var(--romantic); }
-
-    /* Day edit controls */
-    .day-edit-controls {
-        display: none;
-        gap: 0.4rem;
-        margin-top: 0.6rem;
-    }
-    .editing .day-edit-controls {
-        display: flex;
-        flex-wrap: wrap;
-    }
-    .day-edit-controls button {
-        padding: 0.4rem 0.7rem;
-        font-size: 0.85rem;
-        border: 1px solid #ddd;
-        border-radius: 6px;
-        background: white;
-        cursor: pointer;
-    }
-    .day-edit-controls button:hover {
-        background: #f5f5f5;
-    }
-    .day-edit-controls .danger {
-        color: var(--red);
-        border-color: #fcc;
-    }
+    .cloud-status.connected { color: #27ae60; }
+    .cloud-status.error { color: #e74c3c; }
 
     @media (max-width: 900px) {
         .sidebar {
             transform: translateX(calc(-1 * var(--sidebar-width)));
-            z-index: 110;
-            box-shadow: 8px 0 30px rgba(0,0,0,0.18);
         }
         .sidebar.open {
             transform: translateX(0);
@@ -759,80 +706,41 @@
         .main {
             margin-left: 0;
         }
-        .header h1 { font-size: 1.35rem; padding: 0 2.5rem; }
-        .header p { font-size: 0.95rem; padding: 0 1rem; }
-        .tab-btn { font-size: 0.9rem; padding: 0.6rem 0.7rem; flex: 1 1 100px; }
-        .edit-bar {
-            padding: 0.6rem 0.8rem;
-            gap: 0.4rem;
-        }
-        .edit-btn {
-            padding: 0.5rem 0.75rem;
-            font-size: 0.85rem;
-        }
-        .day {
-            padding: 1.1rem 1.2rem;
-        }
-        .day h2 { font-size: 1.2rem; }
-        .content {
-            padding: 0 0.9rem;
-        }
-        .sidebar-actions {
-            padding: 0.7rem;
-        }
-        .sidebar-btn {
-            padding: 0.85rem;
-            font-size: 0.95rem;
-        }
-        /* Prevent body scroll when sidebar open */
-        body.sidebar-open {
-            overflow: hidden;
-            touch-action: none;
-        }
-        body.sidebar-open .main {
-            pointer-events: none;
-        }
-        body.sidebar-open .sidebar {
-            pointer-events: auto;
-        }
-    }
-    /* Extra small phones */
-    @media (max-width: 400px) {
-        :root { --sidebar-width: 280px; }
-        .header h1 { font-size: 1.2rem; }
-        .tab-btn { font-size: 0.85rem; padding: 0.55rem 0.5rem; }
+        .header h1 { font-size: 1.4rem; }
+        .header p { font-size: 0.95rem; }
+        .tab-btn { font-size: 0.95rem; padding: 0.65rem 0.8rem; }
+        .edit-bar { padding: 0.5rem 0.8rem; }
+        .edit-btn { padding: 0.45rem 0.7rem; font-size: 0.85rem; }
     }
 </style>
 </head>
 <body>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
 <div class="app-layout">
-    <!-- Sidebar: Past / Saved Trips -->
+    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
+            <button class="sidebar-close" onclick="closeSidebar()" title="關閉">×</button>
             <h2>我的行程</h2>
             <p>已儲存的過去行程</p>
-            <button class="sidebar-close" onclick="closeSidebar()" title="關閉側邊欄" aria-label="關閉">×</button>
         </div>
-        <div class="trip-list" id="tripList">
-            <!-- trips rendered here -->
-        </div>
+        <div class="trip-list" id="tripList"></div>
         <div class="sidebar-actions">
             <button class="sidebar-btn btn-new" onclick="createNewTrip()">＋ 新增行程</button>
             <button class="sidebar-btn btn-export" onclick="exportCurrentTrip()">匯出目前行程 (JSON)</button>
             <button class="sidebar-btn btn-import" onclick="document.getElementById('importFile').click()">匯入行程</button>
             <input type="file" id="importFile" accept=".json" style="display:none" onchange="importTrip(event)">
-            <p style="font-size:0.75rem;color:#888;margin:0.6rem 0 0;line-height:1.4;text-align:center;">資料儲存在本機瀏覽器<br>換裝置請用匯出／匯入同步</p>
+            <div class="cloud-status" id="cloudStatus">正在連接雲端...</div>
         </div>
     </aside>
-    <!-- Mobile sidebar backdrop -->
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
     <!-- Main -->
     <div class="main" id="main">
-        <div class="header">
+        <div class="header" id="mainHeader">
             <button class="toggle-sidebar" onclick="toggleSidebar()" title="開關側邊欄">☰</button>
-            <h1 id="tripTitle">2026 札幌雪祭 7 天行程</h1>
-            <p id="tripSubtitle">1月30日 – 2月5日　｜　雪場 + 小樽運河 + 雪祭</p>
+            <h1 id="tripTitle">載入中...</h1>
+            <p id="tripSubtitle"></p>
         </div>
 
         <div class="edit-bar" id="editBar">
@@ -842,6 +750,7 @@
             <button class="edit-btn btn-save-as" id="btnSaveAs" style="display:none" onclick="saveAsNewTrip()">另存為新行程</button>
             <button class="edit-btn btn-cancel" id="btnCancel" style="display:none" onclick="cancelEdit()">取消</button>
             <button class="edit-btn btn-add-day" id="btnAddDay" style="display:none" onclick="addNewDay()">＋ 新增一日</button>
+            <button class="edit-btn btn-theme" id="btnTheme" style="display:none" onclick="openThemeModal()">自訂頂部</button>
         </div>
 
         <div class="tabs">
@@ -851,27 +760,23 @@
             <button class="tab-btn" onclick="openTab('packing')">裝備清單</button>
         </div>
 
-        <!-- 行程資訊 -->
         <div id="info" class="content">
             <div id="infoContent"></div>
             <button class="back-btn" onclick="openTab('overview')">返回總覽</button>
         </div>
 
-        <!-- 總覽 -->
         <div id="overview" class="content active">
             <div id="overviewContent"></div>
             <button class="back-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">置頂</button>
         </div>
 
-        <!-- 詳細日程 -->
         <div id="details" class="content">
             <div id="detailContent"></div>
             <button class="back-btn" onclick="openTab('overview')">返回總覽</button>
         </div>
 
-        <!-- 裝備清單 -->
         <div id="packing" class="content packing-list">
-            <h2>北海道1月底-2月初 裝備清單（極寒+滑雪）</h2>
+            <h2>裝備清單</h2>
             <div class="btn-group">
                 <button class="save-btn" onclick="savePacking()">儲存勾選狀態</button>
                 <button class="load-btn" onclick="loadPacking()">載入上次儲存</button>
@@ -887,7 +792,7 @@
 <div class="modal-overlay" id="modal">
     <div class="modal">
         <h3 id="modalTitle">儲存行程</h3>
-        <input type="text" id="modalInput" placeholder="行程名稱，例如：2026 札幌雪祭">
+        <input type="text" id="modalInput" placeholder="行程名稱">
         <textarea id="modalDesc" placeholder="備註（可選）"></textarea>
         <div class="modal-actions">
             <button class="cancel" onclick="closeModal()">取消</button>
@@ -896,15 +801,77 @@
     </div>
 </div>
 
+<!-- Theme Modal -->
+<div class="modal-overlay" id="themeModal">
+    <div class="modal">
+        <h3>自訂頂部樣式</h3>
+        <div style="margin-bottom:1rem;">
+            <label style="display:block;margin-bottom:0.4rem;font-weight:bold;">背景顏色</label>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <input type="color" id="themeColor" value="#FFB6C1" style="width:50px;height:40px;border:none;border-radius:8px;cursor:pointer;">
+                <button type="button" class="theme-preset" data-color="#FFB6C1" style="background:#FFB6C1;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+                <button type="button" class="theme-preset" data-color="#FF69B4" style="background:#FF69B4;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+                <button type="button" class="theme-preset" data-color="#87CEEB" style="background:#87CEEB;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+                <button type="button" class="theme-preset" data-color="#98FB98" style="background:#98FB98;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+                <button type="button" class="theme-preset" data-color="#DDA0DD" style="background:#DDA0DD;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+                <button type="button" class="theme-preset" data-color="#2c3e50" style="background:#2c3e50;width:36px;height:36px;border-radius:8px;border:2px solid #ddd;cursor:pointer;"></button>
+            </div>
+        </div>
+        <div style="margin-bottom:1rem;">
+            <label style="display:block;margin-bottom:0.4rem;font-weight:bold;">背景圖片（選填）</label>
+            <input type="file" id="themeImage" accept="image/*" style="width:100%;">
+            <p style="font-size:0.85rem;color:#888;margin:0.4rem 0 0;">建議小於 2MB</p>
+            <div id="themeImagePreview" style="margin-top:0.6rem;display:none;">
+                <img id="themePreviewImg" style="max-width:100%;max-height:120px;border-radius:8px;object-fit:cover;">
+                <button type="button" onclick="clearThemeImage()" style="margin-top:0.4rem;padding:0.3rem 0.8rem;background:#e74c3c;color:white;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;">移除圖片</button>
+            </div>
+        </div>
+        <div style="margin-bottom:1rem;">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="checkbox" id="themeGradient" checked>
+                <span>使用漸層效果</span>
+            </label>
+        </div>
+        <div class="modal-actions">
+            <button class="cancel" onclick="closeThemeModal()">取消</button>
+            <button class="confirm" onclick="applyTheme()">套用</button>
+        </div>
+    </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-// ========== Data Model ==========
-const STORAGE_KEY = 'sapporo_trips_v1';
-const CURRENT_KEY = 'sapporo_current_id';
-const PACKING_KEY = 'sapporo2026_packing';
+// ========== Firebase ==========
+const firebaseConfig = {
+  apiKey: "AIzaSyAcEWO5WiinozjBfKsvsCtPf4cYmHU6Ink",
+  authDomain: "travel-6f14d.firebaseapp.com",
+  databaseURL: "https://travel-6f14d-default-rtdb.firebaseio.com",
+  projectId: "travel-6f14d",
+  storageBucket: "travel-6f14d.firebasestorage.app",
+  messagingSenderId: "951369938502",
+  appId: "1:951369938502:web:29e03809887bffbb03bc47",
+  measurementId: "G-36ZCTEPDTC"
+};
 
-// Detect whether localStorage is usable (fails in some sandboxed / file:// contexts)
+let db = null;
+let firebaseReady = false;
+const DB_PATH = 'trips/shared'; // Change this if you want private paths later
+
+try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    firebaseReady = true;
+} catch (e) {
+    console.warn('Firebase init failed', e);
+    firebaseReady = false;
+}
+
+// ========== Data Model ==========
+const STORAGE_KEY = 'travel_trips_v2';
+const CURRENT_KEY = 'travel_current_id';
+const PACKING_KEY = 'travel_packing';
+
 let storageAvailable = false;
 try {
     const testKey = '__storage_test__';
@@ -913,19 +880,20 @@ try {
     storageAvailable = true;
 } catch (e) {
     storageAvailable = false;
-    console.warn('localStorage unavailable – using in-memory storage only. Data will not persist after refresh.');
 }
-
-// In-memory fallback
 const memoryStore = {};
 
-// Default trip data (from original HTML)
 const defaultTrip = {
     id: 'default-2026-sapporo',
     name: '【原始】2026 札幌雪祭 7 天行程',
     subtitle: '1月30日 – 2月5日　｜　雪場 + 小樽運河 + 雪祭',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
+    theme: {
+        headerColor: '#FFB6C1',
+        headerImage: null,
+        useGradient: true
+    },
     info: {
         flights: {
             orderNo: 'NE2512180117514479',
@@ -985,8 +953,8 @@ const defaultTrip = {
             highlight: false,
             meta: '市中心最近滑雪場 + 日本新三大夜景',
             steps: [
-                { time: '09:00 – 16:00', text: '藻岩山滑雪場（市中心最近的滑雪場，適合半天玩）<br>官方：<a href="https://sapporo-moiwa.jp/zh-TW/" target="_blank">藻岩山滑雪場中文網</a>' },
-                { time: '19:00 – 21:30', text: '藻岩山纜車＋Mini纜車賞百萬夜景<br>官方：<a href="https://mt-moiwa.jp/" target="_blank">藻岩山纜車</a> ｜ <a href="https://www.klook.com/zh-HK/activity/99611-mt-moiwa-ropeway/" target="_blank">Klook 纜車票</a>' }
+                { time: '09:00 – 16:00', text: '藻岩山滑雪場（市中心最近的滑雪場，適合半天玩）' },
+                { time: '19:00 – 21:30', text: '藻岩山纜車＋Mini纜車賞百萬夜景' }
             ]
         },
         {
@@ -995,21 +963,18 @@ const defaultTrip = {
             highlight: false,
             meta: '甜蜜巧克力公園 + 冰濤節燈光秀',
             steps: [
-                { time: '11:00 – 14:00', text: '<strong>白色戀人公園 (Shiroi Koibito Park)</strong><br>冬季限定浪漫燈飾、巧克力工廠參觀、現烤白色戀人餅乾<br><small>從札幌市中心搭地鐵東西線到「宮之澤站」下車，步行約7–10分鐘即到。</small>' },
-                { time: '12:30 – 13:30', text: '<strong>午餐：Chocolate Lounge OXFORD</strong><br>公園內高級巧克力咖啡廳，熱巧克力與甜點超讚' },
-                { time: '13:00 – 14:00', text: '<strong>Bakeshop CHELSEA</strong><br>附近烘焙店，新鮮麵包、蛋糕、司康，適合買下午茶' },
-                { time: '15:30 – 20:00', text: '<strong>支笏湖冰濤節 (Lake Shikotsu Ice Festival)</strong><br>冰雕燈光秀、冰滑梯、熱飲攤位，傍晚燈光最美<br><strong>預約巴士資訊：</strong><br>去程：JR千歲站 → 支笏湖冰濤節　16:50出發<br>回程：支笏湖冰濤節 → JR千歲站　19:30出發<br>（建議提前15–20分鐘到JR千歲站巴士站候車）' },
-                { time: '18:00 – 18:30', text: '<strong>LOG BEAR</strong><br>支笏湖冰濤節會場內/附近的可愛熊主題拍照點或商店，冬季限定打卡點' }
+                { time: '11:00 – 14:00', text: '<strong>白色戀人公園</strong><br>冬季限定浪漫燈飾、巧克力工廠參觀' },
+                { time: '15:30 – 20:00', text: '<strong>支笏湖冰濤節</strong><br>預約巴士：去程 16:50 / 回程 19:30' }
             ]
         },
         {
             id: 5,
             title: '2月3日 (二) Day 5　盤溪滑雪場＋狸小路夜景',
             highlight: false,
-            meta: '盤溪滑雪 + 狸小路逛街',
+            meta: '',
             steps: [
-                { time: '08:30 – 09:15', text: '札幌站免費接駁巴士前往盤溪滑雪場' },
-                { time: '10:00 – 16:00+', text: '租雪具＋滑雪（夜滑至20:00）<br>官網＋雪況：<a href="https://www.bankei.co.jp/home-english/" target="_blank">Bankei</a> ｜ <a href="https://www.bankei.co.jp/rental-en/" target="_blank">線上租雪具</a>' },
+                { time: '08:30 – 09:15', text: '札幌站免費接駁巴士' },
+                { time: '10:00 – 16:00+', text: '租雪具＋滑雪' },
                 { time: '17:30 – 22:30', text: '狸小路逛街＋居酒屋' }
             ]
         },
@@ -1017,23 +982,20 @@ const defaultTrip = {
             id: 6,
             title: '2月4日 (三) Day 6　雪祭開幕日狂歡！',
             highlight: true,
-            meta: '雪祭開幕日 – 重點日！',
+            meta: '雪祭開幕日',
             steps: [
-                { time: '10:00 – 22:00', text: '大通公園＋薄野會場＋Tsudome 雪祭全場<br>官方：<a href="https://www.snowfes.com/en/" target="_blank">Sapporo Snow Festival</a>' },
-                { time: '19:00', text: '<span class="meal">晚餐：蟹本家 或 蟹吃到飽</span>' },
-                { time: '夜間推薦', text: '大倉山夜間點燈雪雕（超推）<br><a href="https://www.klook.com/zh-HK/activity/12748-okurayama-viewing-point-sapporo/" target="_blank">Klook 大倉山</a>' }
+                { time: '10:00 – 22:00', text: '大通公園＋薄野會場＋Tsudome' },
+                { time: '19:00', text: '<span class="meal">晚餐：蟹本家 或 蟹吃到飽</span>' }
             ]
         },
         {
             id: 7,
             title: '2月5日 (四) Day 7　掃貨＋返程',
             highlight: false,
-            meta: '最後購物 + 回程',
+            meta: '',
             steps: [
                 { time: '09:00 – 11:00', text: 'JR Tower、Stellar Place、大丸百貨最後購物' },
-                { time: '11:00 – 12:00', text: '札幌站 → 新千歲機場（JR快速Airport）' },
-                { time: '12:00 – 14:00', text: '<span class="meal">機場午餐（拉麵道場或其他）</span>' },
-                { time: '13:00 前', text: '建議抵達機場辦理登機（國際航班提前2小時）' },
+                { time: '11:00 – 12:00', text: '札幌站 → 新千歲機場' },
                 { time: '15:20', text: 'HX691 起飛 → 20:40 抵達香港' }
             ]
         }
@@ -1054,27 +1016,9 @@ let currentTrip = null;
 let isEditing = false;
 let backupBeforeEdit = null;
 let viewingDayId = null;
+let tempThemeImage = null;
 
-// ========== Init ==========
-function init() {
-    loadTripsFromStorage();
-    // Always ensure the original itinerary exists under「我的行程」
-    trips[defaultTrip.id] = JSON.parse(JSON.stringify(defaultTrip));
-    saveTripsToStorage();
-
-    const savedCurrent = safeGetItem(CURRENT_KEY);
-    currentTripId = savedCurrent || defaultTrip.id;
-    if (!trips[currentTripId]) currentTripId = defaultTrip.id;
-    loadTrip(currentTripId);
-    renderTripList();
-    renderAll();
-    openTab('overview');
-
-    if (!storageAvailable) {
-        showToast('目前環境無法永久儲存，關閉後資料會消失。建議用本機瀏覽器直接開啟檔案。', 'error');
-    }
-}
-
+// ========== Storage helpers ==========
 function safeGetItem(key) {
     try {
         if (storageAvailable) return localStorage.getItem(key);
@@ -1083,46 +1027,136 @@ function safeGetItem(key) {
         return memoryStore[key] || null;
     }
 }
-
 function safeSetItem(key, value) {
     try {
-        if (storageAvailable) {
-            localStorage.setItem(key, value);
-        } else {
-            memoryStore[key] = value;
-        }
+        if (storageAvailable) localStorage.setItem(key, value);
+        else memoryStore[key] = value;
     } catch (e) {
         memoryStore[key] = value;
     }
 }
 
-function loadTripsFromStorage() {
+function loadTripsFromLocal() {
     try {
         const raw = safeGetItem(STORAGE_KEY);
-        trips = raw ? JSON.parse(raw) : {};
+        return raw ? JSON.parse(raw) : {};
     } catch (e) {
-        trips = {};
+        return {};
     }
 }
 
-function saveTripsToStorage() {
+function saveTripsToLocal() {
     safeSetItem(STORAGE_KEY, JSON.stringify(trips));
+}
+
+// ========== Firebase Sync ==========
+function updateCloudStatus(msg, type) {
+    const el = document.getElementById('cloudStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'cloud-status ' + (type || '');
+}
+
+async function loadTripsFromFirebase() {
+    if (!firebaseReady || !db) {
+        updateCloudStatus('雲端未連接（使用本機資料）', 'error');
+        return null;
+    }
+    try {
+        updateCloudStatus('正在從雲端載入...', '');
+        const snap = await db.ref(DB_PATH).once('value');
+        const data = snap.val();
+        if (data && typeof data === 'object') {
+            updateCloudStatus('已連接雲端', 'connected');
+            return data;
+        }
+        updateCloudStatus('雲端尚無資料', '');
+        return null;
+    } catch (e) {
+        console.error(e);
+        updateCloudStatus('雲端載入失敗', 'error');
+        return null;
+    }
+}
+
+async function saveTripsToFirebase() {
+    if (!firebaseReady || !db) return;
+    try {
+        await db.ref(DB_PATH).set(trips);
+        updateCloudStatus('已同步到雲端', 'connected');
+    } catch (e) {
+        console.error(e);
+        updateCloudStatus('同步失敗', 'error');
+    }
+}
+
+// ========== Init ==========
+async function init() {
+    // Load local first
+    trips = loadTripsFromLocal();
+
+    // Try cloud
+    const cloudTrips = await loadTripsFromFirebase();
+    if (cloudTrips && Object.keys(cloudTrips).length > 0) {
+        trips = cloudTrips;
+        saveTripsToLocal();
+    }
+
+    // Ensure default exists
+    if (!trips[defaultTrip.id]) {
+        trips[defaultTrip.id] = JSON.parse(JSON.stringify(defaultTrip));
+        saveTripsToLocal();
+        saveTripsToFirebase();
+    }
+
+    currentTripId = safeGetItem(CURRENT_KEY) || defaultTrip.id;
+    if (!trips[currentTripId]) currentTripId = defaultTrip.id;
+
+    loadTrip(currentTripId);
+    renderTripList();
+    openTab('overview');
+
+    // Setup theme image listener
+    document.getElementById('themeImage').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            showToast('圖片太大，請選擇小於 2MB 的檔案', 'error');
+            this.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            tempThemeImage = ev.target.result;
+            document.getElementById('themePreviewImg').src = tempThemeImage;
+            document.getElementById('themeImagePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.querySelectorAll('.theme-preset').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('themeColor').value = this.dataset.color;
+        });
+    });
 }
 
 function loadTrip(id) {
     currentTripId = id;
-    currentTrip = JSON.parse(JSON.stringify(trips[id]));
+    currentTrip = JSON.parse(JSON.stringify(trips[id] || defaultTrip));
+    if (!currentTrip.theme) currentTrip.theme = { headerColor: '#FFB6C1', headerImage: null, useGradient: true };
     safeSetItem(CURRENT_KEY, id);
     isEditing = false;
     updateEditBar();
     renderAll();
     renderTripList();
+    if (window.innerWidth <= 900) closeSidebar();
 }
 
-// ========== Render ==========
 function renderAll() {
-    document.getElementById('tripTitle').textContent = currentTrip.name;
-    document.getElementById('tripSubtitle').textContent = currentTrip.subtitle;
+    document.getElementById('tripTitle').textContent = currentTrip.name || '未命名行程';
+    document.getElementById('tripSubtitle').textContent = currentTrip.subtitle || '';
+    applyHeaderTheme();
     renderOverview();
     renderInfo();
     renderPacking();
@@ -1131,9 +1165,7 @@ function renderAll() {
 
 function renderTripList() {
     const list = document.getElementById('tripList');
-    const ids = Object.keys(trips).sort((a, b) => {
-        return new Date(trips[b].updatedAt) - new Date(trips[a].updatedAt);
-    });
+    const ids = Object.keys(trips).sort((a, b) => new Date(trips[b].updatedAt || 0) - new Date(trips[a].updatedAt || 0));
     if (ids.length === 0) {
         list.innerHTML = '<p style="text-align:center;color:#999;padding:1rem;">尚無儲存行程</p>';
         return;
@@ -1141,7 +1173,7 @@ function renderTripList() {
     list.innerHTML = ids.map(id => {
         const t = trips[id];
         const active = id === currentTripId ? 'active' : '';
-        const date = new Date(t.updatedAt).toLocaleDateString('zh-HK');
+        const date = t.updatedAt ? new Date(t.updatedAt).toLocaleDateString('zh-HK') : '';
         return `
             <div class="trip-item ${active}" onclick="loadTrip('${id}')">
                 <div class="trip-name">${escapeHtml(t.name)}</div>
@@ -1157,13 +1189,13 @@ function renderTripList() {
 
 function renderOverview() {
     const container = document.getElementById('overviewContent');
-    container.innerHTML = currentTrip.days.map(day => {
+    container.innerHTML = (currentTrip.days || []).map(day => {
         const highlightClass = day.highlight ? 'highlight' : '';
         const btnClass = day.highlight ? 'big-btn red' : 'big-btn';
         return `
             <div class="day ${highlightClass}" data-day-id="${day.id}">
                 <h2 ${isEditing ? 'contenteditable="true" data-field="title"' : ''}>${day.title}</h2>
-                ${day.meta ? `<div class="day-meta" ${isEditing ? 'contenteditable="true" data-field="meta"' : ''}>${day.meta}</div>` : (isEditing ? `<div class="day-meta" contenteditable="true" data-field="meta" data-placeholder="點擊加入簡短備註（例如午餐/晚餐）"></div>` : '')}
+                ${day.meta ? `<div class="day-meta" ${isEditing ? 'contenteditable="true" data-field="meta"' : ''}>${day.meta}</div>` : (isEditing ? `<div class="day-meta" contenteditable="true" data-field="meta"></div>` : '')}
                 <button class="${btnClass}" onclick="showDetail(${day.id})">${day.highlight ? '立即查看' : '查看詳細時間軸'}</button>
                 <div class="day-edit-controls">
                     <button onclick="toggleHighlight(${day.id})">${day.highlight ? '取消重點' : '設為重點日'}</button>
@@ -1231,7 +1263,6 @@ function showDetail(dayId) {
         openTab('details');
         return;
     }
-
     const editClass = isEditing ? 'editing' : '';
     let stepsHtml = day.steps.map((step, idx) => `
         <div class="step" data-step-idx="${idx}">
@@ -1263,7 +1294,7 @@ function toggleEditMode() {
     backupBeforeEdit = JSON.parse(JSON.stringify(currentTrip));
     updateEditBar();
     renderAll();
-    showToast('已進入編輯模式，可直接點擊文字修改', 'success');
+    showToast('已進入編輯模式', 'success');
 }
 
 function updateEditBar() {
@@ -1273,6 +1304,7 @@ function updateEditBar() {
     const btnSaveAs = document.getElementById('btnSaveAs');
     const btnCancel = document.getElementById('btnCancel');
     const btnAddDay = document.getElementById('btnAddDay');
+    const btnTheme = document.getElementById('btnTheme');
     const titleEl = document.getElementById('tripTitle');
     const subtitleEl = document.getElementById('tripSubtitle');
 
@@ -1284,8 +1316,8 @@ function updateEditBar() {
         btnSaveAs.style.display = 'inline-block';
         btnCancel.style.display = 'inline-block';
         btnAddDay.style.display = 'inline-block';
+        btnTheme.style.display = 'inline-block';
         document.body.classList.add('editing');
-        // Make header title/subtitle editable with visible styling
         titleEl.contentEditable = 'true';
         subtitleEl.contentEditable = 'true';
         titleEl.classList.add('header-editing');
@@ -1298,20 +1330,18 @@ function updateEditBar() {
         btnSaveAs.style.display = 'none';
         btnCancel.style.display = 'none';
         btnAddDay.style.display = 'none';
+        btnTheme.style.display = 'none';
         document.body.classList.remove('editing');
-        // Turn off contenteditable and restore normal look
         titleEl.contentEditable = 'false';
         subtitleEl.contentEditable = 'false';
         titleEl.classList.remove('header-editing');
         subtitleEl.classList.remove('header-editing');
-        // Force restore text from data (prevents empty/white state)
         titleEl.textContent = currentTrip.name || '未命名行程';
         subtitleEl.textContent = currentTrip.subtitle || '';
     }
 }
 
 function collectEditsFromDOM() {
-    // Collect overview titles & meta
     document.querySelectorAll('#overviewContent .day').forEach(el => {
         const dayId = parseInt(el.dataset.dayId);
         const day = currentTrip.days.find(d => d.id === dayId);
@@ -1322,13 +1352,11 @@ function collectEditsFromDOM() {
         if (metaEl) day.meta = metaEl.innerText.trim();
     });
 
-    // Collect detail steps if viewing a day
     if (viewingDayId) {
         const day = currentTrip.days.find(d => d.id === viewingDayId);
         if (day) {
             const titleEl = document.querySelector('#detailContent [data-field="day-title"]');
             if (titleEl) day.title = titleEl.innerText.trim();
-
             document.querySelectorAll('#detailContent .step').forEach(stepEl => {
                 const idx = parseInt(stepEl.dataset.stepIdx);
                 if (isNaN(idx) || !day.steps[idx]) return;
@@ -1340,7 +1368,6 @@ function collectEditsFromDOM() {
         }
     }
 
-    // Collect info fields
     document.querySelectorAll('#infoContent [data-path]').forEach(el => {
         const path = el.dataset.path.split('.');
         let obj = currentTrip;
@@ -1351,7 +1378,6 @@ function collectEditsFromDOM() {
         obj[path[path.length - 1]] = el.innerText.trim();
     });
 
-    // Title & subtitle (don't wipe if empty)
     const newName = document.getElementById('tripTitle').innerText.trim();
     const newSubtitle = document.getElementById('tripSubtitle').innerText.trim();
     if (newName) currentTrip.name = newName;
@@ -1363,7 +1389,8 @@ function saveCurrentTrip() {
     collectEditsFromDOM();
     currentTrip.updatedAt = new Date().toISOString();
     trips[currentTripId] = JSON.parse(JSON.stringify(currentTrip));
-    saveTripsToStorage();
+    saveTripsToLocal();
+    saveTripsToFirebase();
     isEditing = false;
     backupBeforeEdit = null;
     updateEditBar();
@@ -1384,7 +1411,8 @@ function saveAsNewTrip() {
         newTrip.createdAt = new Date().toISOString();
         newTrip.updatedAt = new Date().toISOString();
         trips[newId] = newTrip;
-        saveTripsToStorage();
+        saveTripsToLocal();
+        saveTripsToFirebase();
         isEditing = false;
         backupBeforeEdit = null;
         loadTrip(newId);
@@ -1407,18 +1435,16 @@ function cancelEdit() {
 // ========== Day / Step operations ==========
 function addNewDay() {
     if (!isEditing) return;
-    const maxId = currentTrip.days.reduce((m, d) => Math.max(m, d.id), 0);
+    const maxId = currentTrip.days.reduce((m, d) => Math.max(m, d.id || 0), 0);
     currentTrip.days.push({
         id: maxId + 1,
         title: `新行程日 Day ${maxId + 1}`,
         highlight: false,
         meta: '',
-        steps: [
-            { time: '09:00', text: '開始活動（點擊編輯）' }
-        ]
+        steps: [{ time: '09:00', text: '開始活動（點擊編輯）' }]
     });
     renderOverview();
-    showToast('已新增一日，請修改標題與內容', 'success');
+    showToast('已新增一日', 'success');
 }
 
 function deleteDay(dayId) {
@@ -1490,19 +1516,10 @@ function moveStep(dayId, idx, dir) {
 }
 
 function editStep(dayId, idx) {
-    // contenteditable already allows direct edit; this is just a focus helper
     const stepEl = document.querySelector(`#detailContent .step[data-step-idx="${idx}"]`);
     if (stepEl) {
         const textEl = stepEl.querySelector('[data-field="text"]');
-        if (textEl) {
-            textEl.focus();
-            // select all
-            const range = document.createRange();
-            range.selectNodeContents(textEl);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-        }
+        if (textEl) textEl.focus();
     }
 }
 
@@ -1516,22 +1533,22 @@ function createNewTrip() {
             subtitle: desc || '',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
+            theme: { headerColor: '#FFB6C1', headerImage: null, useGradient: true },
             info: { flights: {}, hotel: {}, insurance: {} },
-            days: [
-                {
-                    id: 1,
-                    title: 'Day 1',
-                    highlight: false,
-                    meta: '',
-                    steps: [{ time: '09:00', text: '開始你的行程（進入編輯模式修改）' }]
-                }
-            ],
+            days: [{
+                id: 1,
+                title: 'Day 1',
+                highlight: false,
+                meta: '',
+                steps: [{ time: '09:00', text: '開始你的行程（進入編輯模式修改）' }]
+            }],
             packing: JSON.parse(JSON.stringify(defaultTrip.packing))
         };
         trips[newId] = newTrip;
-        saveTripsToStorage();
+        saveTripsToLocal();
+        saveTripsToFirebase();
         loadTrip(newId);
-        showToast('已建立新行程，可開始編輯', 'success');
+        showToast('已建立新行程', 'success');
     });
 }
 
@@ -1545,11 +1562,11 @@ function renameTrip(id) {
         if (id === currentTripId) {
             currentTrip.name = name;
             currentTrip.subtitle = desc;
-            document.getElementById('tripTitle').textContent = name;
-            document.getElementById('tripSubtitle').textContent = desc;
         }
-        saveTripsToStorage();
+        saveTripsToLocal();
+        saveTripsToFirebase();
         renderTripList();
+        renderAll();
         showToast('已重新命名', 'success');
     });
 }
@@ -1561,7 +1578,8 @@ function deleteTrip(id) {
     }
     if (!confirm('確定刪除此行程？此操作無法復原。')) return;
     delete trips[id];
-    saveTripsToStorage();
+    saveTripsToLocal();
+    saveTripsToFirebase();
     if (id === currentTripId) {
         const remaining = Object.keys(trips)[0];
         loadTrip(remaining);
@@ -1596,8 +1614,10 @@ function importTrip(event) {
             data.id = newId;
             data.updatedAt = new Date().toISOString();
             if (!data.createdAt) data.createdAt = data.updatedAt;
+            if (!data.theme) data.theme = { headerColor: '#FFB6C1', headerImage: null, useGradient: true };
             trips[newId] = data;
-            saveTripsToStorage();
+            saveTripsToLocal();
+            saveTripsToFirebase();
             loadTrip(newId);
             showToast('匯入成功', 'success');
         } catch (err) {
@@ -1631,7 +1651,7 @@ function loadPacking() {
 
 function clearPacking() {
     document.querySelectorAll('.pack-item').forEach(cb => cb.checked = false);
-    showToast('已取消全部勾選（備份仍在）', 'success');
+    showToast('已取消全部勾選', 'success');
 }
 
 // ========== UI helpers ==========
@@ -1652,56 +1672,36 @@ function isMobileView() {
 }
 
 function openSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('sidebarBackdrop');
     if (!isMobileView()) return;
-    sidebar.classList.add('open');
-    if (backdrop) backdrop.classList.add('show');
-    document.body.classList.add('sidebar-open');
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarBackdrop').classList.add('show');
+    document.body.style.overflow = 'hidden';
 }
 
 function closeSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('sidebarBackdrop');
-    sidebar.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('show');
-    document.body.classList.remove('sidebar-open');
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarBackdrop').classList.remove('show');
+    document.body.style.overflow = '';
 }
 
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
     const main = document.getElementById('main');
     if (isMobileView()) {
-        if (sidebar.classList.contains('open')) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
+        if (sidebar.classList.contains('open')) closeSidebar();
+        else openSidebar();
     } else {
         sidebar.classList.toggle('collapsed');
         main.classList.toggle('full');
     }
 }
 
-// Close sidebar when selecting a trip on mobile
-const originalLoadTrip = loadTrip;
-loadTrip = function(id) {
-    originalLoadTrip(id);
-    if (isMobileView()) closeSidebar();
-};
-
-// Handle resize: clean up mobile state when switching to desktop
 window.addEventListener('resize', () => {
-    if (!isMobileView()) {
-        closeSidebar();
-    }
+    if (!isMobileView()) closeSidebar();
 });
 
-// Escape key closes sidebar on mobile
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isMobileView()) {
-        closeSidebar();
-    }
+    if (e.key === 'Escape' && isMobileView()) closeSidebar();
 });
 
 function openModal(title, defaultName, defaultDesc, onConfirm) {
@@ -1736,10 +1736,80 @@ function showToast(msg, type = '') {
 function escapeHtml(str) {
     if (!str) return '';
     return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+}
+
+// ========== Theme ==========
+function openThemeModal() {
+    if (!currentTrip.theme) currentTrip.theme = { headerColor: '#FFB6C1', headerImage: null, useGradient: true };
+    const t = currentTrip.theme;
+    document.getElementById('themeColor').value = t.headerColor || '#FFB6C1';
+    document.getElementById('themeGradient').checked = t.useGradient !== false;
+    tempThemeImage = t.headerImage || null;
+    const preview = document.getElementById('themeImagePreview');
+    if (tempThemeImage) {
+        document.getElementById('themePreviewImg').src = tempThemeImage;
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+    document.getElementById('themeModal').classList.add('show');
+}
+
+function closeThemeModal() {
+    document.getElementById('themeModal').classList.remove('show');
+    document.getElementById('themeImage').value = '';
+}
+
+function clearThemeImage() {
+    tempThemeImage = null;
+    document.getElementById('themeImagePreview').style.display = 'none';
+    document.getElementById('themeImage').value = '';
+}
+
+function applyTheme() {
+    if (!currentTrip.theme) currentTrip.theme = {};
+    currentTrip.theme.headerColor = document.getElementById('themeColor').value;
+    currentTrip.theme.useGradient = document.getElementById('themeGradient').checked;
+    currentTrip.theme.headerImage = tempThemeImage;
+    applyHeaderTheme();
+    closeThemeModal();
+    showToast('頂部樣式已更新（記得按「儲存變更」）', 'success');
+}
+
+function applyHeaderTheme() {
+    const header = document.getElementById('mainHeader');
+    if (!header || !currentTrip) return;
+    const t = currentTrip.theme || {};
+    const color = t.headerColor || '#FFB6C1';
+    const useGrad = t.useGradient !== false;
+    const img = t.headerImage;
+
+    if (img) {
+        header.style.backgroundImage = useGrad
+            ? `linear-gradient(135deg, ${color}aa, ${color}66), url(${img})`
+            : `url(${img})`;
+        header.style.backgroundSize = 'cover';
+        header.style.backgroundPosition = 'center';
+    } else {
+        header.style.backgroundImage = useGrad
+            ? `linear-gradient(135deg, ${color}, ${adjustColor(color, 30)})`
+            : 'none';
+        header.style.backgroundColor = color;
+    }
+}
+
+function adjustColor(hex, amount) {
+    let r = parseInt(hex.slice(1,3), 16);
+    let g = parseInt(hex.slice(3,5), 16);
+    let b = parseInt(hex.slice(5,7), 16);
+    r = Math.min(255, Math.max(0, r + amount));
+    g = Math.min(255, Math.max(0, g + amount));
+    b = Math.min(255, Math.max(0, b + amount));
+    return '#' + r.toString(16).padStart(2,'0') + g.toString(16).padStart(2,'0') + b.toString(16).padStart(2,'0');
 }
 
 // Init
