@@ -1239,7 +1239,21 @@ function renderInfo() {
     const f = info.flights || {};
     const h = info.hotel || {};
     const ins = info.insurance || {};
+    const others = info.others || [];
     const editable = isEditing ? 'contenteditable="true"' : '';
+
+    let othersHtml = '';
+    others.forEach((item, idx) => {
+        othersHtml += `
+            <div class="info-item other-item" data-idx="${idx}">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+                    <span class="info-label" ${editable} data-field="other-title" data-idx="${idx}">${escapeHtml(item.title || '標題')}</span>
+                    ${isEditing ? `<button onclick="deleteOtherInfo(${idx})" style="background:#e74c3c;color:white;border:none;border-radius:4px;padding:0.15rem 0.5rem;cursor:pointer;font-size:0.8rem;">刪除</button>` : ''}
+                </div>
+                <div ${editable} data-field="other-content" data-idx="${idx}" style="white-space:pre-wrap;line-height:1.5;">${item.content || ''}</div>
+            </div>
+        `;
+    });
 
     document.getElementById('infoContent').innerHTML = `
         <div class="info-card">
@@ -1260,11 +1274,36 @@ function renderInfo() {
             <div class="info-item"><span class="info-label">Confirmation Code：</span><span ${editable} data-path="info.hotel.code">${escapeHtml(h.code || '')}</span></div>
         </div>
         <div class="info-card">
+            <h2>其他資訊</h2>
+            ${othersHtml || (isEditing ? '<p style="color:#999;text-align:center;margin:1rem 0;">尚未新增其他資訊</p>' : '<p style="color:#999;text-align:center;margin:1rem 0;">無其他資訊</p>')}
+            ${isEditing ? '<button class="big-btn" style="margin-top:0.5rem;background:#9b59b6;color:white;" onclick="addOtherInfo()">＋ 新增其他資訊</button>' : ''}
+        </div>
+        <div class="info-card">
             <h2>保險資訊</h2>
             <div class="info-item"><span class="info-label">保險公司：</span><span ${editable} data-path="info.insurance.company">${escapeHtml(ins.company || '')}</span></div>
             <div class="info-item"><span class="info-label">每人保費：</span><span ${editable} data-path="info.insurance.price">${escapeHtml(ins.price || '')}</span></div>
         </div>
     `;
+}
+
+function addOtherInfo() {
+    if (!isEditing) return;
+    if (!currentTrip.info) currentTrip.info = {};
+    if (!currentTrip.info.others) currentTrip.info.others = [];
+    currentTrip.info.others.push({
+        title: '新標題',
+        content: '在這裡輸入內容、連結或其他資訊...'
+    });
+    renderInfo();
+    showToast('已新增其他資訊，可直接編輯', 'success');
+}
+
+function deleteOtherInfo(idx) {
+    if (!isEditing) return;
+    if (!currentTrip.info || !currentTrip.info.others) return;
+    currentTrip.info.others.splice(idx, 1);
+    renderInfo();
+    showToast('已刪除', 'success');
 }
 
 function renderPacking() {
@@ -1432,6 +1471,22 @@ function collectEditsFromDOM() {
         }
         obj[path[path.length - 1]] = el.innerText.trim();
     });
+
+    // Collect other info
+    if (currentTrip.info && currentTrip.info.others) {
+        document.querySelectorAll('[data-field="other-title"]').forEach(el => {
+            const idx = parseInt(el.dataset.idx);
+            if (currentTrip.info.others[idx]) {
+                currentTrip.info.others[idx].title = el.innerText.trim();
+            }
+        });
+        document.querySelectorAll('[data-field="other-content"]').forEach(el => {
+            const idx = parseInt(el.dataset.idx);
+            if (currentTrip.info.others[idx]) {
+                currentTrip.info.others[idx].content = el.innerHTML.trim();
+            }
+        });
+    }
 
     // Collect packing item name edits
     document.querySelectorAll('[data-field="pack-item"]').forEach(el => {
