@@ -1234,6 +1234,17 @@ function renderOverview() {
     }).join('');
 }
 
+function linkify(text) {
+    if (!text) return '';
+    // Convert plain URLs to clickable links, but skip if already inside an <a> tag
+    const urlRegex = /(?<!href=["'])(https?:\/\/[^\s<]+)/g;
+    return text.replace(urlRegex, (url) => {
+        // Avoid double-linking
+        if (url.includes('<a ')) return url;
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#3498db;text-decoration:underline;">${url}</a>`;
+    });
+}
+
 function renderInfo() {
     const info = currentTrip.info || {};
     const f = info.flights || {};
@@ -1244,13 +1255,15 @@ function renderInfo() {
 
     let othersHtml = '';
     others.forEach((item, idx) => {
+        const rawContent = item.content || '';
+        const displayContent = isEditing ? rawContent : linkify(rawContent);
         othersHtml += `
             <div class="info-item other-item" data-idx="${idx}">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
                     <span class="info-label" ${editable} data-field="other-title" data-idx="${idx}">${escapeHtml(item.title || '標題')}</span>
                     ${isEditing ? `<button onclick="deleteOtherInfo(${idx})" style="background:#e74c3c;color:white;border:none;border-radius:4px;padding:0.15rem 0.5rem;cursor:pointer;font-size:0.8rem;">刪除</button>` : ''}
                 </div>
-                <div ${editable} data-field="other-content" data-idx="${idx}" style="white-space:pre-wrap;line-height:1.5;">${item.content || ''}</div>
+                <div ${editable} data-field="other-content" data-idx="${idx}" style="white-space:pre-wrap;line-height:1.5;">${displayContent}</div>
             </div>
         `;
     });
