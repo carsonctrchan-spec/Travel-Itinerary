@@ -426,7 +426,17 @@ function renderShopping() {
                 ${isEditing?`<button onclick="deleteShoppingItem('${escapeHtml(cat)}',${idx})" style="background:#e74c3c;color:white;border:none;border-radius:4px;padding:0.1rem 0.4rem;">✕</button>`:''}
             </li>`;
         });
-        html += '</ul></div>';
+        html += '</ul>';
+        if(isEditing) {
+            html += `<button onclick="addShoppingItem('${escapeHtml(cat)}')" style="margin-top:0.4rem;padding:0.4rem 0.8rem;background:#9b59b6;color:white;border:none;border-radius:6px;cursor:pointer;font-size:0.9rem;">＋ 在此分類新增項目</button>`;
+        }
+        html += '</div>';
+    }
+    // Also allow adding a new category
+    if(isEditing) {
+        html += `<div style="margin-top:1.5rem;text-align:center;">
+            <button onclick="addShoppingItem()" style="padding:0.6rem 1.2rem;background:#8e44ad;color:white;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">＋ 新增分類</button>
+        </div>`;
     }
     document.getElementById('shoppingContent').innerHTML = html;
     loadShopping();
@@ -645,10 +655,15 @@ function deletePackingItem(cat, idx) {
     renderPacking();
 }
 
-function addShoppingItem() {
+function addShoppingItem(cat) {
     if(!isEditing) return;
-    const cat = prompt('分類（例如：自己買、伴手禮）','自己買'); if(!cat) return;
-    const item = prompt('購物項目','新項目'); if(!item) return;
+    // If category is provided, add directly to it; otherwise prompt for new category
+    if(!cat) {
+        cat = prompt('新分類名稱','新分類');
+        if(!cat) return;
+    }
+    const item = prompt('購物項目名稱','新項目');
+    if(!item) return;
     if(!currentTrip.shopping) currentTrip.shopping = {};
     if(!currentTrip.shopping[cat]) currentTrip.shopping[cat] = [];
     currentTrip.shopping[cat].push(item);
