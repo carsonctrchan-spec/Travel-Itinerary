@@ -783,6 +783,7 @@
             <button class="tab-btn active" onclick="openTab('overview')">總覽</button>
             <button class="tab-btn" onclick="openTab('details')">詳細日程</button>
             <button class="tab-btn" onclick="openTab('packing')">裝備清單</button>
+            <button class="tab-btn" onclick="openTab('shopping')">購物清單</button>
         </div>
 
         <div id="info" class="content">
@@ -809,6 +810,18 @@
                 <button class="save-btn" id="btnAddPackItem" style="display:none;background:#9b59b6;" onclick="addPackingItem()">＋ 新增裝備</button>
             </div>
             <div id="packingContent"></div>
+            <button class="back-btn" onclick="openTab('overview')">返回總覽</button>
+        </div>
+
+        <div id="shopping" class="content packing-list">
+            <h2>購物清單</h2>
+            <div class="btn-group" id="shoppingButtons">
+                <button class="save-btn" onclick="saveShopping()">儲存勾選狀態</button>
+                <button class="load-btn" onclick="loadShopping()">載入上次儲存</button>
+                <button class="clear-btn" onclick="clearShopping()">取消全部勾選</button>
+                <button class="save-btn" id="btnAddShopItem" style="display:none;background:#9b59b6;" onclick="addShoppingItem()">＋ 新增購物項目</button>
+            </div>
+            <div id="shoppingContent"></div>
             <button class="back-btn" onclick="openTab('overview')">返回總覽</button>
         </div>
     </div>
@@ -897,6 +910,7 @@ try {
 const STORAGE_KEY = 'travel_trips_v2';
 const CURRENT_KEY = 'travel_current_id';
 const PACKING_KEY = 'travel_packing';
+const SHOPPING_KEY = 'travel_shopping';
 
 let storageAvailable = false;
 try {
@@ -1032,6 +1046,10 @@ const defaultTrip = {
         '藥': ['Band aids', 'Headache pills', 'Pain relief pills'],
         '廁所用品': ['Body wash', 'Comb', 'Conditioner', 'Contacts', 'Hairspray', 'Moisturizer', 'Pads', 'Perfume', 'Razor', 'Shampoo', 'Soap', 'Toothbrush', 'Toothpaste', 'Hair straightener'],
         '衣服': ['Shoes', 'Bras', 'Dress', 'Gloves', 'Pajamas', 'Pants', 'Scarf', 'Shorts', 'Skirt', 'Socks', 'Sweater', 'T-Shirt', '極厚羽絨服', 'HeatTech', '防水滑雪褲', '防水雪靴', '滑雪手套', '毛帽／護耳帽', '圍巾', '雪鏡']
+    },
+    shopping: {
+        '伴手禮': ['白色戀人', 'Royce 生巧克力', '北海道限定零食'],
+        '自己買': []
     }
 };
 
@@ -1171,6 +1189,7 @@ function loadTrip(id) {
     currentTripId = id;
     currentTrip = JSON.parse(JSON.stringify(trips[id] || defaultTrip));
     if (!currentTrip.theme) currentTrip.theme = { headerColor: '#FFB6C1', headerImage: null, useGradient: true };
+    if (!currentTrip.shopping) currentTrip.shopping = JSON.parse(JSON.stringify(defaultTrip.shopping));
     safeSetItem(CURRENT_KEY, id);
     isEditing = false;
     updateEditBar();
@@ -1186,6 +1205,7 @@ function renderAll() {
     renderOverview();
     renderInfo();
     renderPacking();
+    renderShopping();
     if (viewingDayId) showDetail(viewingDayId);
 }
 
@@ -1359,6 +1379,71 @@ function deletePackingItem(cat, idx) {
     showToast('已刪除', 'success');
 }
 
+function renderShopping() {
+    const shopping = currentTrip.shopping || {};
+    let html = '';
+    for (const [cat, items] of Object.entries(shopping)) {
+        html += `<div class="packing-category"><h3>${escapeHtml(cat)}</h3><ul>`;
+        items.forEach((item, idx) => {
+            html += `<li>
+                <input type="checkbox" class="shop-item" data-cat="${escapeHtml(cat)}" data-idx="${idx}">
+                <span ${isEditing ? 'contenteditable="true" data-field="shop-item" data-cat="${escapeHtml(cat)}" data-idx="${idx}"' : ''}>${escapeHtml(item)}</span>
+                ${isEditing ? `<button onclick="deleteShoppingItem('${escapeHtml(cat)}', ${idx})" style="margin-left:0.5rem;background:#e74c3c;color:white;border:none;border-radius:4px;padding:0.1rem 0.4rem;cursor:pointer;font-size:0.8rem;">✕</button>` : ''}
+            </li>`;
+        });
+        html += '</ul></div>';
+    }
+    document.getElementById('shoppingContent').innerHTML = html;
+    loadShopping();
+}
+
+function addShoppingItem() {
+    if (!isEditing) return;
+    const cat = prompt('分類名稱（例如：伴手禮、自己買、藥妝）', '新分類');
+    if (!cat) return;
+    const item = prompt('購物項目名稱', '新項目');
+    if (!item) return;
+    if (!currentTrip.shopping) currentTrip.shopping = {};
+    if (!currentTrip.shopping[cat]) currentTrip.shopping[cat] = [];
+    currentTrip.shopping[cat].push(item);
+    renderShopping();
+    showToast('已新增購物項目', 'success');
+}
+
+function deleteShoppingItem(cat, idx) {
+    if (!isEditing) return;
+    if (!currentTrip.shopping[cat]) return;
+    currentTrip.shopping[cat].splice(idx, 1);
+    if (currentTrip.shopping[cat].length === 0) delete currentTrip.shopping[cat];
+    renderShopping();
+    showToast('已刪除', 'success');
+}
+
+function saveShopping() {
+    const states = {};
+    document.querySelectorAll('.shop-item').forEach((cb, i) => {
+        states[i] = cb.checked;
+    });
+    safeSetItem(SHOPPING_KEY, JSON.stringify(states));
+    showToast('購物勾選狀態已儲存', 'success');
+}
+
+function loadShopping() {
+    try {
+        const saved = safeGetItem(SHOPPING_KEY);
+        if (!saved) return;
+        const states = JSON.parse(saved);
+        document.querySelectorAll('.shop-item').forEach((cb, i) => {
+            cb.checked = !!states[i];
+        });
+    } catch (e) {}
+}
+
+function clearShopping() {
+    document.querySelectorAll('.shop-item').forEach(cb => cb.checked = false);
+    showToast('已取消全部勾選', 'success');
+}
+
 function showDetail(dayId) {
     viewingDayId = dayId;
     const day = currentTrip.days.find(d => d.id === dayId);
@@ -1410,6 +1495,7 @@ function updateEditBar() {
     const btnAddDay = document.getElementById('btnAddDay');
     const btnTheme = document.getElementById('btnTheme');
     const btnAddPackItem = document.getElementById('btnAddPackItem');
+    const btnAddShopItem = document.getElementById('btnAddShopItem');
     const titleEl = document.getElementById('tripTitle');
     const subtitleEl = document.getElementById('tripSubtitle');
 
@@ -1423,6 +1509,7 @@ function updateEditBar() {
         btnAddDay.style.display = 'inline-block';
         btnTheme.style.display = 'inline-block';
         if (btnAddPackItem) btnAddPackItem.style.display = 'inline-block';
+        if (btnAddShopItem) btnAddShopItem.style.display = 'inline-block';
         document.body.classList.add('editing');
         titleEl.contentEditable = 'true';
         subtitleEl.contentEditable = 'true';
@@ -1438,6 +1525,7 @@ function updateEditBar() {
         btnAddDay.style.display = 'none';
         btnTheme.style.display = 'none';
         if (btnAddPackItem) btnAddPackItem.style.display = 'none';
+        if (btnAddShopItem) btnAddShopItem.style.display = 'none';
         document.body.classList.remove('editing');
         titleEl.contentEditable = 'false';
         subtitleEl.contentEditable = 'false';
@@ -1507,6 +1595,15 @@ function collectEditsFromDOM() {
         const idx = parseInt(el.dataset.idx);
         if (currentTrip.packing && currentTrip.packing[cat] && currentTrip.packing[cat][idx] !== undefined) {
             currentTrip.packing[cat][idx] = el.innerText.trim();
+        }
+    });
+
+    // Collect shopping item name edits
+    document.querySelectorAll('[data-field="shop-item"]').forEach(el => {
+        const cat = el.dataset.cat;
+        const idx = parseInt(el.dataset.idx);
+        if (currentTrip.shopping && currentTrip.shopping[cat] && currentTrip.shopping[cat][idx] !== undefined) {
+            currentTrip.shopping[cat][idx] = el.innerText.trim();
         }
     });
 
@@ -1674,7 +1771,8 @@ function createNewTrip() {
                 meta: '',
                 steps: [{ time: '09:00', text: '開始你的行程（進入編輯模式修改）' }]
             }],
-            packing: JSON.parse(JSON.stringify(defaultTrip.packing))
+            packing: JSON.parse(JSON.stringify(defaultTrip.packing)),
+            shopping: JSON.parse(JSON.stringify(defaultTrip.shopping))
         };
         trips[newId] = newTrip;
         saveTripsToLocal();
@@ -1792,7 +1890,7 @@ function openTab(tab) {
     document.getElementById(tab).classList.add('active');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     const btns = document.querySelectorAll('.tab-btn');
-    const map = { info: 0, overview: 1, details: 2, packing: 3 };
+    const map = { info: 0, overview: 1, details: 2, packing: 3, shopping: 4 };
     if (map[tab] !== undefined && btns[map[tab]]) {
         btns[map[tab]].classList.add('active');
     }
