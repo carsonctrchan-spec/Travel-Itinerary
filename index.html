@@ -657,18 +657,20 @@ function deletePackingItem(cat, idx) {
 
 function addShoppingItem(cat) {
     if(!isEditing) return;
-    // If category is provided, add directly to it; otherwise prompt for new category
+    // If no category provided, create a new one with default name
     if(!cat) {
-        cat = prompt('新分類名稱','新分類');
-        if(!cat) return;
+        cat = '新分類';
+        // Make sure the category name is unique
+        let base = cat, n = 1;
+        while(currentTrip.shopping && currentTrip.shopping[cat]) {
+            cat = base + ' ' + (++n);
+        }
     }
-    const item = prompt('購物項目名稱','新項目');
-    if(!item) return;
     if(!currentTrip.shopping) currentTrip.shopping = {};
     if(!currentTrip.shopping[cat]) currentTrip.shopping[cat] = [];
-    currentTrip.shopping[cat].push(item);
+    currentTrip.shopping[cat].push('新項目');
     renderShopping();
-    showToast('已新增','success');
+    showToast('已新增「新項目」，可直接點擊修改名稱','success');
 }
 function deleteShoppingItem(cat, idx) {
     if(!isEditing || !currentTrip.shopping?.[cat]) return;
