@@ -283,23 +283,44 @@ async function saveTripsToFirebase() {
 }
 
 async function init() {
-    trips = loadTripsFromLocal();
-    const cloud = await loadTripsFromFirebase();
-    if(cloud && Object.keys(cloud).length) { trips = cloud; saveTripsToLocal(); }
-    if(!trips[defaultTrip.id]) { trips[defaultTrip.id] = JSON.parse(JSON.stringify(defaultTrip)); saveTripsToLocal(); saveTripsToFirebase(); }
-    currentTripId = safeGetItem(CURRENT_KEY) || defaultTrip.id;
-    if(!trips[currentTripId]) currentTripId = defaultTrip.id;
-    loadTrip(currentTripId);
-    renderTripList();
-    openTab('overview');
+    try {
+        trips = loadTripsFromLocal();
+        // Load from Firebase with timeout so it doesn't hang forever
+        const cloudPromise = loadTripsFromFirebase();
+        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 5000));
+        const cloud = await Promise.race([cloudPromise, timeoutPromise]);
+        if(cloud && Object.keys(cloud).length) { trips = cloud; saveTripsToLocal(); }
+        if(!trips[defaultTrip.id]) { 
+            trips[defaultTrip.id] = JSON.parse(JSON.stringify(defaultTrip)); 
+            saveTripsToLocal(); 
+            saveTripsToFirebase(); 
+        }
+        currentTripId = safeGetItem(CURRENT_KEY) || defaultTrip.id;
+        if(!trips[currentTripId]) currentTripId = defaultTrip.id;
+        loadTrip(currentTripId);
+        renderTripList();
+        openTab('overview');
+    } catch(e) {
+        console.error('Init error:', e);
+        // Fallback: force load default
+        trips = {};
+        trips[defaultTrip.id] = JSON.parse(JSON.stringify(defaultTrip));
+        currentTripId = defaultTrip.id;
+        loadTrip(currentTripId);
+        renderTripList();
+        updateCloudStatus('載入時發生錯誤，已使用本機資料', 'error');
+    }
 
-    document.getElementById('themeImage').addEventListener('change', function(e){
-        const f = e.target.files[0]; if(!f) return;
-        if(f.size > 2*1024*1024){ showToast('圖片太大','error'); return; }
-        const r = new FileReader();
-        r.onload = ev => { tempThemeImage = ev.target.result; document.getElementById('themePreviewImg').src = tempThemeImage; document.getElementById('themeImagePreview').style.display='block'; };
-        r.readAsDataURL(f);
-    });
+    const themeImg = document.getElementById('themeImage');
+    if(themeImg) {
+        themeImg.addEventListener('change', function(e){
+            const f = e.target.files[0]; if(!f) return;
+            if(f.size > 2*1024*1024){ showToast('圖片太大','error'); return; }
+            const r = new FileReader();
+            r.onload = ev => { tempThemeImage = ev.target.result; document.getElementById('themePreviewImg').src = tempThemeImage; document.getElementById('themeImagePreview').style.display='block'; };
+            r.readAsDataURL(f);
+        });
+    }
 }
 
 function loadTrip(id) {
@@ -994,7 +1015,7 @@ function showToast(msg, type='') {
     t.textContent = msg; t.className = 'toast show ' + type;
     setTimeout(()=> t.classList.remove('show'), 2500);
 }
-function escapeHtml(s) { return String(s||'').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"'); }
+function escapeHtml(s) { return String(s||"").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"""); }
 
 function openThemeModal() {
     if(!currentTrip.theme) currentTrip.theme = {headerColor:'#FFB6C1', headerImage:null, useGradient:true};
