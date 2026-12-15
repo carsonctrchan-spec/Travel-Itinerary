@@ -1015,7 +1015,14 @@ function showToast(msg, type='') {
     t.textContent = msg; t.className = 'toast show ' + type;
     setTimeout(()=> t.classList.remove('show'), 2500);
 }
-function escapeHtml(s) { return String(s||"").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"""); }
+function escapeHtml(s) {
+    if (!s) return "";
+    return String(s)
+        .replace(/&/g, "\u0026amp;")
+        .replace(/</g, "\u0026lt;")
+        .replace(/>/g, "\u0026gt;")
+        .replace(/"/g, "\u0026quot;");
+}
 
 function openThemeModal() {
     if(!currentTrip.theme) currentTrip.theme = {headerColor:'#FFB6C1', headerImage:null, useGradient:true};
