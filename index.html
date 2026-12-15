@@ -668,16 +668,19 @@ function toggleHighlight(id) {
 }
 function addStep(dayId) {
     if(!isEditing) return;
+    collectEditsFromDOM(); // Save current edits before re-rendering
     const day = currentTrip.days.find(d=>d.id===dayId);
     if(day) { day.steps.push({time:'00:00',text:'新活動'}); showDetail(dayId); }
 }
 function deleteStep(dayId, idx) {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const day = currentTrip.days.find(d=>d.id===dayId);
     if(day && day.steps.length>1) { day.steps.splice(idx,1); showDetail(dayId); }
 }
 function moveStep(dayId, idx, dir) {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const day = currentTrip.days.find(d=>d.id===dayId);
     if(!day) return;
     const ni = idx+dir;
