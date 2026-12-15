@@ -105,6 +105,7 @@
         <div class="sidebar-actions">
             <button class="sidebar-btn btn-new" onclick="createNewTrip()">＋ 新增行程</button>
             <button class="sidebar-btn btn-export" onclick="exportCurrentTrip()">匯出目前行程 (JSON)</button>
+            <button class="sidebar-btn btn-export" onclick="exportStandaloneHTML()" style="background:#27ae60;color:white;">匯出為獨立網頁 (分享用)</button>
             <button class="sidebar-btn btn-import" onclick="document.getElementById('importFile').click()">匯入行程</button>
             <input type="file" id="importFile" accept=".json" style="display:none" onchange="importTrip(event)">
             <div class="cloud-status" id="cloudStatus">正在連接雲端...</div>
@@ -821,6 +822,123 @@ function exportCurrentTrip() {
     a.href = URL.createObjectURL(blob);
     a.download = (currentTrip.name||'trip')+'.json';
     a.click();
+}
+
+function exportStandaloneHTML() {
+    collectEditsFromDOM();
+    const t = currentTrip;
+    const theme = t.theme || {};
+    const color = theme.headerColor || '#FFB6C1';
+
+    // Build hotels HTML
+    let hotels = t.info?.hotels || [];
+    if(!hotels.length && t.info?.hotel) hotels = [t.info.hotel];
+    const hotelsHtml = hotels.map(h => `
+        <div class="card">
+            <h3>${escapeHtml(h.title || h.name || '住宿')}</h3>
+            ${h.period ? `<p><strong>期間：</strong>${escapeHtml(h.period)}</p>` : ''}
+            ${h.name ? `<p><strong>名稱：</strong>${escapeHtml(h.name)}</p>` : ''}
+            ${h.address ? `<p><strong>地址：</strong>${escapeHtml(h.address)}</p>` : ''}
+            ${h.checkInLink ? `<p><strong>Check-in：</strong><a href="${escapeHtml(h.checkInLink)}" target="_blank">${escapeHtml(h.checkInLink)}</a></p>` : ''}
+            ${h.code ? `<p><strong>確認碼：</strong>${escapeHtml(h.code)}</p>` : ''}
+        </div>
+    `).join('') || '<p>無住宿資訊</p>';
+
+    // Build days HTML
+    const daysHtml = (t.days || []).map(day => `
+        <div class="day ${day.highlight ? 'highlight' : ''}">
+            <h2>${escapeHtml(day.title)}</h2>
+            ${day.meta ? `<p class="meta">${escapeHtml(day.meta)}</p>` : ''}
+            ${(day.steps || []).map(s => `<div class="step"><strong>${escapeHtml(s.time)}</strong> ${s.text}</div>`).join('')}
+        </div>
+    `).join('');
+
+    // Build packing HTML
+    const packingHtml = Object.entries(t.packing || {}).map(([cat, items]) => `
+        <div class="category"><h3>${escapeHtml(cat)}</h3><ul>${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>
+    `).join('');
+
+    // Build shopping HTML
+    const shoppingHtml = Object.entries(t.shopping || {}).map(([cat, items]) => `
+        <div class="category"><h3>${escapeHtml(cat)}</h3><ul>${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>
+    `).join('');
+
+    // Build others HTML
+    const othersHtml = (t.info?.others || []).map(o => `
+        <div class="card">
+            <h3>${escapeHtml(o.title || '')}</h3>
+            <div>${(o.content || '').replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')}</div>
+        </div>
+    `).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(t.name || '行程')}</title>
+<style>
+body { margin:0; font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:#FFFFF0; color:#333; line-height:1.6; }
+.header { background:${color}; color:white; padding:2rem 1rem; text-align:center; }
+.header h1 { margin:0 0 0.5rem; font-size:1.8rem; }
+.container { max-width:900px; margin:0 auto; padding:1.5rem 1rem 3rem; }
+.tabs { display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; margin:1.5rem 0; border-bottom:3px solid ${color}; }
+.tab { padding:0.7rem 1.2rem; background:#fff; border:none; border-radius:12px 12px 0 0; cursor:pointer; font-weight:bold; }
+.tab.active { background:${color}; }
+.section { display:none; }
+.section.active { display:block; }
+.card, .day { background:white; padding:1.4rem; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,0.08); margin-bottom:1.2rem; border-left:6px solid ${color}; }
+.day.highlight { border-left-color:#e74c3c; }
+.day h2, .card h3 { color:${color}; margin:0 0 0.6rem; }
+.step { background:#fff8fc; border-left:4px solid ${color}; padding:0.8rem 1rem; margin:0.6rem 0; border-radius:8px; }
+.category { margin:1.5rem 0; }
+.category h3 { color:${color}; border-bottom:2px solid ${color}; padding-bottom:0.3rem; }
+ul { padding-left:1.2rem; }
+a { color:#3498db; }
+@media print { .tabs { display:none; } .section { display:block !important; } }
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>${escapeHtml(t.name || '行程')}</h1>
+    <p>${escapeHtml(t.subtitle || '')}</p>
+</div>
+<div class="container">
+    <div class="tabs">
+        <button class="tab active" onclick="show('overview')">總覽</button>
+        <button class="tab" onclick="show('info')">行程資訊</button>
+        <button class="tab" onclick="show('packing')">裝備清單</button>
+        <button class="tab" onclick="show('shopping')">購物清單</button>
+    </div>
+    <div id="overview" class="section active">${daysHtml || '<p>無行程內容</p>'}</div>
+    <div id="info" class="section">
+        <div class="card"><h3>航班</h3>
+            <p>${escapeHtml(t.info?.flights?.outbound || '')}</p>
+            <p>${escapeHtml(t.info?.flights?.inbound || '')}</p>
+        </div>
+        ${hotelsHtml}
+        ${othersHtml}
+    </div>
+    <div id="packing" class="section">${packingHtml || '<p>無裝備清單</p>'}</div>
+    <div id="shopping" class="section">${shoppingHtml || '<p>無購物清單</p>'}</div>
+</div>
+<script>
+function show(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+</body>
+</html>`;
+
+    const blob = new Blob([html], {type:'text/html'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (t.name || 'trip').replace(/[\\/:*?"<>|]/g, '_') + '-standalone.html';
+    a.click();
+    showToast('已匯出獨立網頁，可直接傳給別人開啟','success');
 }
 function importTrip(e) {
     const f = e.target.files[0]; if(!f) return;
