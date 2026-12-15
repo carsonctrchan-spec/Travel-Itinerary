@@ -421,9 +421,9 @@ function renderInfo() {
 
 function addHotel() {
     if(!isEditing) return;
+    collectEditsFromDOM();
     if(!currentTrip.info) currentTrip.info = {};
     if(!currentTrip.info.hotels) {
-        // Migrate old single hotel if exists
         currentTrip.info.hotels = currentTrip.info.hotel ? [currentTrip.info.hotel] : [];
     }
     currentTrip.info.hotels.push({
@@ -440,6 +440,7 @@ function addHotel() {
 
 function deleteHotel(idx) {
     if(!isEditing || !currentTrip.info?.hotels) return;
+    collectEditsFromDOM();
     currentTrip.info.hotels.splice(idx, 1);
     renderInfo();
     showToast('已刪除','success');
@@ -642,6 +643,7 @@ function cancelEdit() {
 
 function addNewDay() {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const max = currentTrip.days.reduce((m,d)=>Math.max(m,d.id||0),0);
     currentTrip.days.push({id:max+1, title:'新行程日', highlight:false, meta:'', steps:[{time:'09:00',text:'開始活動'}]});
     renderOverview(); showToast('已新增一日','success');
@@ -649,12 +651,14 @@ function addNewDay() {
 function deleteDay(id) {
     if(!isEditing || currentTrip.days.length<=1) return;
     if(!confirm('確定刪除？')) return;
+    collectEditsFromDOM();
     currentTrip.days = currentTrip.days.filter(d=>d.id!==id);
     if(viewingDayId===id){ viewingDayId=null; openTab('overview'); }
     renderOverview();
 }
 function moveDay(id, dir) {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const i = currentTrip.days.findIndex(d=>d.id===id);
     const ni = i+dir;
     if(ni<0||ni>=currentTrip.days.length) return;
@@ -663,6 +667,7 @@ function moveDay(id, dir) {
 }
 function toggleHighlight(id) {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const d = currentTrip.days.find(x=>x.id===id);
     if(d) { d.highlight = !d.highlight; renderOverview(); }
 }
@@ -691,6 +696,7 @@ function moveStep(dayId, idx, dir) {
 
 function addOtherInfo() {
     if(!isEditing) return;
+    collectEditsFromDOM();
     if(!currentTrip.info) currentTrip.info = {};
     if(!currentTrip.info.others) currentTrip.info.others = [];
     currentTrip.info.others.push({title:'新標題', content:'輸入內容或連結...'});
@@ -698,12 +704,14 @@ function addOtherInfo() {
 }
 function deleteOtherInfo(idx) {
     if(!isEditing || !currentTrip.info?.others) return;
+    collectEditsFromDOM();
     currentTrip.info.others.splice(idx,1);
     renderInfo();
 }
 
 function addPackingItem() {
     if(!isEditing) return;
+    collectEditsFromDOM();
     const cat = prompt('分類','新分類'); if(!cat) return;
     const item = prompt('裝備名稱','新裝備'); if(!item) return;
     if(!currentTrip.packing) currentTrip.packing = {};
@@ -713,6 +721,7 @@ function addPackingItem() {
 }
 function deletePackingItem(cat, idx) {
     if(!isEditing || !currentTrip.packing?.[cat]) return;
+    collectEditsFromDOM();
     currentTrip.packing[cat].splice(idx,1);
     if(!currentTrip.packing[cat].length) delete currentTrip.packing[cat];
     renderPacking();
@@ -720,6 +729,7 @@ function deletePackingItem(cat, idx) {
 
 function addShoppingItem(cat) {
     if(!isEditing) return;
+    collectEditsFromDOM();
     // If no category provided, create a new one with default name
     if(!cat) {
         cat = '新分類';
@@ -737,6 +747,7 @@ function addShoppingItem(cat) {
 }
 function deleteShoppingItem(cat, idx) {
     if(!isEditing || !currentTrip.shopping?.[cat]) return;
+    collectEditsFromDOM();
     currentTrip.shopping[cat].splice(idx,1);
     if(!currentTrip.shopping[cat].length) delete currentTrip.shopping[cat];
     renderShopping();
